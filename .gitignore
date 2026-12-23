@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Temporary prediction input
+inputImage.jpg
+
+# Generated ML artifacts (managed by DVC / training pipeline)
+artifacts/
+

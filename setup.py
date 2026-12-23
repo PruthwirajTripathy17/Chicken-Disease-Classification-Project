@@ -6,7 +6,7 @@ with open("README.md", "r", encoding="utf-8") as f:
 
 __version__ = "0.0.0"
 
-REPO_NAME = "Chicken-Disease-Classification--Project"
+REPO_NAME = "Chicken-Disease-Classification-Project"
 AUTHOR_USER_NAME = "PruthwirajTripathy17"
 SRC_REPO = "cnnClassifier"
 AUTHOR_EMAIL = "pruthwirajtripathy2@gmail.com"

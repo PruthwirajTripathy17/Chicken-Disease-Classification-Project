@@ -1,0 +1,117 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python src/cnnClassifier/pipeline/stage_01_data_ingestion.py
+    deps:
+    - path: config/config.yaml
+      hash: md5
+      md5: 262bbaffcacc87030095ff05be54e530
+      size: 783
+    - path: src/cnnClassifier/pipeline/stage_01_data_ingestion.py
+      hash: md5
+      md5: c63558e47dbbfcac2340b0f5ebe634aa
+      size: 881
+    outs:
+    - path: artifacts/data_ingestion/Chicken-fecal-images
+      hash: md5
+      md5: 9e1f8dd2eae3c29e9d635df89d438ae4.dir
+      size: 12207807
+      nfiles: 390
+  prepare_base_model:
+    cmd: python src/cnnClassifier/pipeline/stage_02_prepare_base_model.py
+    deps:
+    - path: config/config.yaml
+      hash: md5
+      md5: 262bbaffcacc87030095ff05be54e530
+      size: 783
+    - path: src/cnnClassifier/pipeline/stage_02_prepare_base_model.py
+      hash: md5
+      md5: 99ead9417cf00f9df90ad930a6afd4df
+      size: 964
+    params:
+      params.yaml:
+        CLASSES: 2
+        IMAGE_SIZE:
+        - 224
+        - 224
+        - 3
+        INCLUDE_TOP: false
+        LEARNING_RATE: 0.001
+        WEIGHTS: imagenet
+    outs:
+    - path: artifacts/prepare_base_model
+      hash: md5
+      md5: 8224a8c8a11f851b11ef8f1b32206765.dir
+      size: 117879160
+      nfiles: 2
+  training:
+    cmd: python src/cnnClassifier/pipeline/stage_03_training.py
+    deps:
+    - path: artifacts/data_ingestion/Chicken-fecal-images
+      hash: md5
+      md5: 9e1f8dd2eae3c29e9d635df89d438ae4.dir
+      size: 12207807
+      nfiles: 390
+    - path: artifacts/prepare_base_model
+      hash: md5
+      md5: 8224a8c8a11f851b11ef8f1b32206765.dir
+      size: 117879160
+      nfiles: 2
+    - path: config/config.yaml
+      hash: md5
+      md5: 262bbaffcacc87030095ff05be54e530
+      size: 783
+    - path: src/cnnClassifier/components/prepare_callbacks.py
+      hash: md5
+      md5: aabadf9e2281139210d18b09a88c2702
+      size: 1185
+    - path: src/cnnClassifier/pipeline/stage_03_training.py
+      hash: md5
+      md5: ee07c2c463f4f743be72aefdecc9649c
+      size: 1189
+    params:
+      params.yaml:
+        AUGMENTATION: true
+        BATCH_SIZE: 16
+        EPOCHS: 10
+        IMAGE_SIZE:
+        - 224
+        - 224
+        - 3
+    outs:
+    - path: artifacts/training/model.h5
+      hash: md5
+      md5: b76b7db3bd5cdd501aa1d9e772c18db7
+      size: 58963672
+  evaluation:
+    cmd: python src/cnnClassifier/pipeline/stage_04_evaluation.py
+    deps:
+    - path: artifacts/data_ingestion/Chicken-fecal-images
+      hash: md5
+      md5: 9e1f8dd2eae3c29e9d635df89d438ae4.dir
+      size: 12207807
+      nfiles: 390
+    - path: artifacts/training/model.h5
+      hash: md5
+      md5: b76b7db3bd5cdd501aa1d9e772c18db7
+      size: 58963672
+    - path: config/config.yaml
+      hash: md5
+      md5: 262bbaffcacc87030095ff05be54e530
+      size: 783
+    - path: src/cnnClassifier/pipeline/stage_04_evaluation.py
+      hash: md5
+      md5: 797f42da280bcc65243e3a58d41ecfb7
+      size: 834
+    params:
+      params.yaml:
+        BATCH_SIZE: 16
+        IMAGE_SIZE:
+        - 224
+        - 224
+        - 3
+    outs:
+    - path: scores.json
+      hash: md5
+      md5: dad1b876c9bd69cdeb09da99a83225d5
+      size: 74

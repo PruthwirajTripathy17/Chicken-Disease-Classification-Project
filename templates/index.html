@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Chicken Disease Classification</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <style>
+        body { background-color: #eff2f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .iupload h3 { color: #1b2d6b; font-size: 30px; font-weight: 700; }
+        .subtitle { color: #5c6b8a; margin-bottom: 24px; }
+        .card-panel { background: #fff; border: 1px solid #dce2f0; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(27,45,107,0.06); }
+        .image-part {
+            height: 300px;
+            width: 300px;
+            border: 2px dashed #9fb0d6;
+            border-radius: 8px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8faff;
+            overflow: hidden;
+            position: relative;
+        }
+        .image-part img {
+            max-height: 100%;
+            max-width: 100%;
+            display: none;
+            object-fit: contain;
+        }
+        .placeholder-text { color: #6c7c9d; text-align: center; padding: 16px; font-size: 14px; }
+        .res-part {
+            border: 1px solid #dce2f0;
+            border-radius: 8px;
+            min-height: 220px;
+            width: 100%;
+            padding: 16px;
+            background: #f8faff;
+            overflow: auto;
+        }
+        .pred-badge {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+        .badge-healthy { background: #d4edda; color: #155724; }
+        .badge-coccidiosis { background: #f8d7da; color: #721c24; }
+        .btn-part { max-width: 300px; margin: 16px auto 0; }
+        #loading {
+            position: fixed;
+            left: 0; top: 0; width: 100%; height: 100%;
+            z-index: 9999;
+            background: rgba(255, 255, 255, 0.75);
+            display: none;
+        }
+        .loader {
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid #1b2d6b;
+            border-radius: 50%;
+            width: 60px; height: 60px;
+            position: absolute;
+            top: 50%; left: 50%;
+            margin: -30px 0 0 -30px;
+            animation: spin 1.2s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="main container py-4">
+        <section class="iupload">
+            <h3 class="text-center">Chicken Disease Classification</h3>
+            <p class="text-center subtitle">Upload a fecal image to classify between <strong>Healthy</strong> and <strong>Coccidiosis</strong> using VGG16 transfer learning.</p>
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card-panel">
+                        <div class="image-part">
+                            <span id="placeholder" class="placeholder-text">No image selected.<br>Click "Upload" to choose an image.</span>
+                            <img src="" id="photo" alt="Uploaded preview">
+                        </div>
+                        <div class="btn-part">
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-primary" style="width: 48%;" id="uload">Upload</button>
+                                <button type="button" class="btn btn-success" style="width: 48%;" id="send">Predict</button>
+                            </div>
+                            <input type="hidden" id="url" value="../predict"/>
+                            <input name="upload" type="file" accept="image/*" id="fileinput" style="position:absolute;top:-500px;"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card-panel h-100">
+                        <h5 class="text-center mb-3" style="color:#1b2d6b;font-weight:600;">Prediction Results</h5>
+                        <div class="res-part">
+                            <div id="badgeArea" class="text-center"></div>
+                            <pre id="jsonRes" class="mb-0 text-muted">Awaiting prediction...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="loading"><div class="loader"></div></div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
+
+    <script>
+    var base_data = "";
+
+    function sendRequest(base64Data) {
+        if (!base64Data) {
+            alert("Please upload an image first.");
+            return;
+        }
+        var url = $("#url").val();
+        $("#loading").show();
+        $.ajax({
+            url: url,
+            type: "post",
+            cache: false,
+            async: true,
+            crossDomain: true,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            data: JSON.stringify({ image: base64Data }),
+            success: function(res) {
+                $("#loading").hide();
+                var label = (res && res[0] && res[0].image) ? res[0].image : "Unknown";
+                var conf = (res && res[0] && res[0].confidence) ? " (" + res[0].confidence + ")" : "";
+                var badgeClass = label === "Healthy" ? "badge-healthy" : "badge-coccidiosis";
+                $("#badgeArea").html('<span class="pred-badge ' + badgeClass + '">' + label + conf + '</span>');
+                $("#jsonRes").text(JSON.stringify(res[0], null, 2));
+            },
+            error: function(xhr) {
+                $("#loading").hide();
+                var msg = (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : "Prediction request failed.";
+                $("#badgeArea").html("");
+                $("#jsonRes").text("Error: " + msg);
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        $("#send").click(function() {
+            sendRequest(base_data);
+        });
+
+        $("#uload").click(function() {
+            $("#fileinput").focus().trigger("click");
+        });
+
+        $("#fileinput").change(function() {
+            if (this.files && this.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var url = e.target.result;
+                    var img = new Image();
+                    img.crossOrigin = "Anonymous";
+                    img.onload = function() {
+                        var canvas = document.createElement("CANVAS");
+                        var ctx = canvas.getContext("2d");
+                        canvas.height = this.height;
+                        canvas.width = this.width;
+                        ctx.drawImage(this, 0, 0);
+                        base_data = canvas.toDataURL("image/jpeg", 1.0).replace(/^data:image.+;base64,/, "");
+                        canvas = null;
+                    };
+                    img.src = url;
+                    $("#photo").attr("src", url).show();
+                    $("#placeholder").hide();
+                    $("#badgeArea").html("");
+                    $("#jsonRes").text("Ready to predict.");
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+    });
+    </script>
+</body>
+</html>
